@@ -117,7 +117,8 @@ jobs:
           if ($env:GITHUB_REF -eq 'refs/heads/main') {
             scoop bucket add fullbleed https://github.com/fullbleed-engine/homebrew-tap
           } else {
-            scoop bucket add fullbleed $env:GITHUB_WORKSPACE
+            $url = [System.Uri]::new($env:GITHUB_WORKSPACE).AbsoluteUri
+            scoop bucket add fullbleed $url
           }
           $manifest = 'bucket/fullbleed-print.json'
           $remote = Join-Path "$HOME/scoop/buckets/fullbleed" $manifest

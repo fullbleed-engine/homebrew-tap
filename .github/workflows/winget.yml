@@ -58,7 +58,7 @@ jobs:
           $deps = Get-ChildItem -LiteralPath 'dependencies/${{ matrix.arch }}' -File |
             Where-Object { $_.Extension -in '.appx', '.msix' }
           if (-not $deps) { throw 'No App Installer dependencies for this machine' }
-          Add-AppxPackage -Path 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle' -DependencyPath $deps.FullName
+          Add-AppxPackage -Path 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle' -DependencyPath $deps.FullName -ForceApplicationShutdown
           "$env:LOCALAPPDATA\Microsoft\WindowsApps" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Validate, install, print and remove
         shell: pwsh
@@ -72,8 +72,8 @@ jobs:
             winget install --manifest winget --scope user --silent --disable-interactivity
             $links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
             $env:PATH = "$links;$env:PATH"
-            python tools/verify_install.py winget
-            winget uninstall --id Fullbleed.FullbleedPrint --exact --scope user --source winget --silent --disable-interactivity
+            & "$env:pythonLocation\python.exe" tools/verify_install.py winget
+            winget uninstall --id Fullbleed.FullbleedPrint --exact --scope user --silent --disable-interactivity
             if (Get-Command fullbleed-print -ErrorAction SilentlyContinue) { throw 'Command still on PATH' }
           } finally {
             winget settings --disable LocalManifestFiles

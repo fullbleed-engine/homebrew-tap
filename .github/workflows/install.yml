@@ -1,0 +1,139 @@
+name: Test native installs
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recipes:
+    name: Verify six archives and generated definitions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/packages.py
+      - run: python3 -m unittest discover -s tools
+
+  install:
+    needs: recipes
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-26-intel
+            arch: x64
+          - os: ubuntu-24.04
+            arch: x64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+          - os: windows-latest
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
+    name: Install on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.arch }}
+      - name: Locate Homebrew
+        if: runner.os != 'Windows'
+        id: brew
+        shell: bash
+        run: |
+          if command -v brew >/dev/null; then
+            brew --version
+          elif test -x /home/linuxbrew/.linuxbrew/bin/brew; then
+            echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+          else
+            echo "bootstrap=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.brew.outputs.bootstrap == 'yes'
+        with:
+          repository: Homebrew/install
+          ref: 6e00322e1cb8d4a9f048a35857771ab8a3f4eb00
+          path: brew-installer
+          persist-credentials: false
+      - name: Install Homebrew on a fresh Linux runner
+        if: steps.brew.outputs.bootstrap == 'yes' && runner.os == 'Linux'
+        shell: bash
+        env:
+          NONINTERACTIVE: '1'
+        run: |
+          bash brew-installer/install.sh
+          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+      - name: Install, render and remove with Homebrew
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          HOMEBREW_NO_ANALYTICS: '1'
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          brew --version
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            brew tap fullbleed-engine/tap "$GITHUB_WORKSPACE"
+          fi
+          brew install fullbleed-engine/tap/fullbleed-print
+          cmp Formula/fullbleed-print.rb "$(brew --repository fullbleed-engine/tap)/Formula/fullbleed-print.rb"
+          brew test fullbleed-engine/tap/fullbleed-print
+          python tools/verify_install.py brew
+          brew uninstall fullbleed-engine/tap/fullbleed-print
+          if command -v fullbleed-print; then exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: runner.os == 'Windows'
+        with:
+          repository: ScoopInstaller/Install
+          ref: e983215f03f87e63e341337fe106fb5fc9c35bd1
+          path: scoop-installer
+          persist-credentials: false
+      - name: Install Scoop on the disposable Windows runner
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ./scoop-installer/install.ps1 -RunAsAdmin
+          "$HOME\scoop\shims" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Install, render and remove with Scoop
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:GITHUB_REF -eq 'refs/heads/main') {
+            scoop bucket add fullbleed https://github.com/fullbleed-engine/homebrew-tap
+          } else {
+            scoop bucket add fullbleed $env:GITHUB_WORKSPACE
+          }
+          $manifest = 'bucket/fullbleed-print.json'
+          $remote = Join-Path "$HOME/scoop/buckets/fullbleed" $manifest
+          if ((Get-FileHash -LiteralPath $manifest).Hash -ne (Get-FileHash -LiteralPath $remote).Hash) {
+            throw 'Scoop selected a different manifest'
+          }
+          scoop install fullbleed/fullbleed-print
+          $exe = Join-Path (scoop prefix fullbleed-print) 'fullbleed-print.exe'
+          python tools/verify_install.py scoop --binary $exe
+          scoop uninstall fullbleed-print
+          if (Get-Command fullbleed-print -ErrorAction SilentlyContinue) {
+            throw 'Command still on PATH'
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installed-${{ matrix.os }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14

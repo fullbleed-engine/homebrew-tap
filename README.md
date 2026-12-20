@@ -1,0 +1,76 @@
+# Fullbleed Print
+
+[![Native installation tests](https://github.com/fullbleed-engine/homebrew-tap/actions/workflows/install.yml/badge.svg)](https://github.com/fullbleed-engine/homebrew-tap/actions/workflows/install.yml)
+
+Print HTML and CSS to PDF with a single native command. Start from the
+[Northstar invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.2.0/invoice.pdf)
+or a local file. The command includes the print engine and fonts and can work offline.
+
+## macOS and Linux
+
+With [Homebrew](https://brew.sh/) on Apple silicon, Intel or 64-bit Linux (x86_64 or ARM64), run
+
+```sh
+brew install fullbleed-engine/tap/fullbleed-print
+```
+
+## Windows
+
+With [Scoop](https://scoop.sh/) on x64 or ARM64, add the bucket once, then install.
+
+```powershell
+scoop bucket add fullbleed https://github.com/fullbleed-engine/homebrew-tap
+scoop install fullbleed/fullbleed-print
+```
+
+Both package definitions live in this Fullbleed-maintained repository.
+They select the [native release](https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.2.0)
+for your machine and check its SHA-256. The prebuilt files are unsigned.
+[Inspect the Homebrew formula](Formula/fullbleed-print.rb) or
+[inspect the Scoop manifest](bucket/fullbleed-print.json) before installing.
+
+## Make your first PDF
+
+In an empty directory, run
+
+```sh
+fullbleed-print demo
+```
+
+Open `fullbleed-demo/invoice.pdf` or `fullbleed-demo/preview/page-1.png`.
+Change the customer name in `fullbleed-demo/invoice.html` and edit the
+colors in `fullbleed-demo/invoice.css`. To print a copy and preview it, run
+
+```sh
+fullbleed-print fullbleed-demo/invoice.html revision.pdf --css fullbleed-demo/invoice.css --max-pages 1 --preview proof
+```
+
+The command refuses to overwrite files. Choose a new PDF name and preview folder on the next run.
+
+[Print your own HTML and CSS](https://docs.fullbleed.dev/guides/html-to-pdf-cli/) ·
+[Use Pandoc to read Markdown, Word or OpenDocument](https://docs.fullbleed.dev/guides/pandoc-pdf/) ·
+[Build the command from source](https://github.com/fullbleed-engine/fullbleed-official/tree/fullbleed-print-v0.2.0/packages/fullbleed-print)
+
+## Update or remove
+
+For Homebrew, run `brew update` and `brew upgrade fullbleed-engine/tap/fullbleed-print`.
+To remove it, run `brew uninstall fullbleed-engine/tap/fullbleed-print`.
+For Scoop, run `scoop update` and `scoop update fullbleed-print`.
+To remove it, run `scoop uninstall fullbleed-print`.
+
+## Maintaining the packages
+
+Use Python 3.11 or later. Set the release version, engine, source commit and
+published `verification.json` digest in [release.json](release.json). Check these
+against the upstream tagged source and GitHub release assets before regenerating.
+
+```sh
+python tools/packages.py --write
+python tools/packages.py
+python -m unittest discover -s tools
+```
+
+Review both generated definitions and refresh the versioned links in this
+README. CI checks the six archives, installs the command, compares the invoice
+and preview to the release, tests an edit and removes the package. The workflow
+retains the PDFs, previews and file hashes for 14 days.

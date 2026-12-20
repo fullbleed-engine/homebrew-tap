@@ -67,13 +67,18 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           winget --version
           winget validate --manifest winget
+          # Show whether there is already a matching community package before the local test.
+          $PSNativeCommandUseErrorActionPreference = $false
+          winget search --source winget --query Fullbleed --disable-interactivity
+          if ($LASTEXITCODE -notin 0, 0x8A150014) { throw "Community search failed ($LASTEXITCODE)" }
+          $PSNativeCommandUseErrorActionPreference = $true
           winget settings --enable LocalManifestFiles
           try {
             winget install --manifest winget --scope user --silent --disable-interactivity
             $links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
             $env:PATH = "$links;$env:PATH"
             & "$env:pythonLocation\python.exe" tools/verify_install.py winget
-            winget uninstall --id Fullbleed.FullbleedPrint --exact --scope user --silent --disable-interactivity
+            winget uninstall --id Fullbleed.FullbleedPrint --exact --source winget --scope user --silent --disable-interactivity
             if (Get-Command fullbleed-print -ErrorAction SilentlyContinue) { throw 'Command still on PATH' }
           } finally {
             winget settings --disable LocalManifestFiles

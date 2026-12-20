@@ -78,7 +78,18 @@ jobs:
             $links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
             $env:PATH = "$links;$env:PATH"
             & "$env:pythonLocation\python.exe" tools/verify_install.py winget
-            winget uninstall --id Fullbleed.FullbleedPrint --exact --source winget --scope user --silent --disable-interactivity
+            # A local portable install has no catalog ID. Verify the registered metadata
+            # and remove this runner's installation by its exact product code.
+            $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fullbleed.FullbleedPrint*'
+            $apps = @(Get-ItemProperty -Path $key)
+            $version = (Get-Content -LiteralPath release.json -Raw | ConvertFrom-Json).version
+            if ($apps.Count -ne 1 -or $apps[0].DisplayName -ne 'Fullbleed Print' -or
+                $apps[0].Publisher -ne 'Fullbleed' -or $apps[0].DisplayVersion -ne $version) {
+              throw 'Unexpected portable package registration'
+            }
+            $product = $apps[0].PSChildName
+            winget uninstall --product-code $product --source winget --scope user --silent --disable-interactivity
+            if (Test-Path -Path $key) { throw 'Portable package still registered' }
             if (Get-Command fullbleed-print -ErrorAction SilentlyContinue) { throw 'Command still on PATH' }
           } finally {
             winget settings --disable LocalManifestFiles

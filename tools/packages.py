@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Generate Homebrew and Scoop definitions from the pinned native release."""
+"""Generate Homebrew, Scoop and WinGet definitions from the pinned native release."""
 import argparse
 import hashlib
 import io
@@ -159,10 +159,65 @@ def scoop(version, rows):
     }, indent=4) + "\n"
 
 
+def winget(version, rows):
+    """Return the three files in one WinGet package version."""
+    package = "Fullbleed.FullbleedPrint"
+    schema = "1.28.0"
+
+    def document(kind, content):
+        url = f"https://aka.ms/winget-manifest.{kind}.{schema}.schema.json"
+        return (
+            f"# yaml-language-server: $schema={url}\n\n"
+            f"PackageIdentifier: {package}\nPackageVersion: {version}\n"
+            f"{content}ManifestType: {kind}\nManifestVersion: {schema}\n"
+        )
+
+    installer = "InstallerType: zip\nNestedInstallerType: portable\nCommands:\n- fullbleed-print\nInstallers:\n"
+    for arch, label in (("x86_64", "x64"), ("arm64", "arm64")):
+        row = rows["windows", arch]
+        name = row["archive"]
+        installer += (
+            f"- Architecture: {label}\n"
+            "  NestedInstallerFiles:\n"
+            f"  - RelativeFilePath: {name.removesuffix('.zip')}\\{PROJECT}.exe\n"
+            f"    PortableCommandAlias: {PROJECT}\n"
+            f"  InstallerUrl: {release_url(version)}{name}\n"
+            f"  InstallerSha256: {row['sha256'].upper()}\n"
+        )
+    locale = f"""PackageLocale: en-US
+Publisher: Fullbleed
+PublisherUrl: https://fullbleed.dev/
+PublisherSupportUrl: {UPSTREAM}/issues
+PackageName: Fullbleed Print
+PackageUrl: {GUIDE}
+License: MIT
+LicenseUrl: {UPSTREAM}/blob/{PROJECT}-v{version}/LICENSE
+ShortDescription: Print local HTML and CSS to PDF with embedded fonts and PNG previews.
+Description: |-
+  Fullbleed Print is a command-line tool for creating PDF files from local HTML and CSS.
+  Run fullbleed-print demo to create an editable invoice with a PDF and a PNG preview.
+  For Markdown, DOCX and ODT input, install Pandoc separately.
+Moniker: {PROJECT}
+Tags:
+- cli
+- html-to-pdf
+- invoice
+- pandoc
+- pdf
+- print
+ReleaseNotesUrl: {UPSTREAM}/releases/tag/{PROJECT}-v{version}
+"""
+    return {
+        f"{package}.yaml": document("version", "DefaultLocale: en-US\n"),
+        f"{package}.installer.yaml": document("installer", installer),
+        f"{package}.locale.en-US.yaml": document("defaultLocale", locale),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, help="Read the downloaded release locally")
-    parser.add_argument("--write", action="store_true", help="Replace both definitions after verification")
+    parser.add_argument("--write", action="store_true", help="Replace the package definitions after verification")
     args = parser.parse_args()
     pins = load_pins()
     version = pins["version"]
@@ -176,6 +231,8 @@ def main():
         ROOT / "Formula/fullbleed-print.rb": formula(version, rows),
         ROOT / "bucket/fullbleed-print.json": scoop(version, rows),
     }
+    for name, content in winget(version, rows).items():
+        recipes[ROOT / "winget" / name] = content
     for path, content in recipes.items():
         if args.write:
             path.parent.mkdir(exist_ok=True)

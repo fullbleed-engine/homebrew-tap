@@ -1,0 +1,102 @@
+name: Test local WinGet manifests
+on:
+  pull_request:
+    paths:
+      - 'winget/**'
+      - 'tools/**'
+      - 'release.json'
+      - '.github/workflows/winget.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
+    name: Test WinGet on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.arch }}
+      - name: Prepare WinGet on the disposable Windows runner
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command winget.exe -ErrorAction SilentlyContinue) {
+            $actual = winget.exe --version
+            if ($LASTEXITCODE -eq 0 -and $actual -match '^v(\d+\.\d+\.\d+)' -and [version]$Matches[1] -ge [version]'1.28.0') {
+              Write-Host $actual
+              return
+            }
+          }
+          $ProgressPreference = 'SilentlyContinue'
+          $base = 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320/'
+          $files = @{
+            'DesktopAppInstaller_Dependencies.zip' = '30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0'
+            'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle' = 'b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c'
+          }
+          Set-Location -LiteralPath $env:RUNNER_TEMP
+          foreach ($name in $files.Keys) {
+            Invoke-WebRequest -UseBasicParsing -Uri ($base + $name) -OutFile $name
+            if ((Get-FileHash -LiteralPath $name).Hash -ne $files[$name]) { throw "Digest mismatch for $name" }
+          }
+          Expand-Archive -LiteralPath 'DesktopAppInstaller_Dependencies.zip' -DestinationPath 'dependencies'
+          $deps = Get-ChildItem -LiteralPath 'dependencies/${{ matrix.arch }}' -File |
+            Where-Object { $_.Extension -in '.appx', '.msix' }
+          if (-not $deps) { throw 'No App Installer dependencies for this machine' }
+          Add-AppxPackage -Path 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle' -DependencyPath $deps.FullName -ForceApplicationShutdown
+          "$env:LOCALAPPDATA\Microsoft\WindowsApps" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Validate, install, print and remove
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          winget --version
+          winget validate --manifest winget
+          # Show whether there is already a matching community package before the local test.
+          $PSNativeCommandUseErrorActionPreference = $false
+          winget search --source winget --query Fullbleed --disable-interactivity
+          if ($LASTEXITCODE -notin 0, 0x8A150014) { throw "Community search failed ($LASTEXITCODE)" }
+          $PSNativeCommandUseErrorActionPreference = $true
+          winget settings --enable LocalManifestFiles
+          try {
+            winget install --manifest winget --scope user --silent --disable-interactivity
+            $links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
+            $env:PATH = "$links;$env:PATH"
+            & "$env:pythonLocation\python.exe" tools/verify_install.py winget
+            # A local portable install has no catalog ID. Verify the registered metadata
+            # and remove this runner's installation by its exact product code.
+            $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fullbleed.FullbleedPrint*'
+            $apps = @(Get-ItemProperty -Path $key)
+            $version = (Get-Content -LiteralPath release.json -Raw | ConvertFrom-Json).version
+            if ($apps.Count -ne 1 -or $apps[0].DisplayName -ne 'Fullbleed Print' -or
+                $apps[0].Publisher -ne 'Fullbleed' -or $apps[0].DisplayVersion -ne $version) {
+              throw 'Unexpected portable package registration'
+            }
+            $product = $apps[0].PSChildName
+            winget uninstall --product-code $product --source winget --scope user --silent --disable-interactivity
+            if (Test-Path -Path $key) { throw 'Portable package still registered' }
+            if (Get-Command fullbleed-print -ErrorAction SilentlyContinue) { throw 'Command still on PATH' }
+          } finally {
+            winget settings --disable LocalManifestFiles
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installed-${{ matrix.os }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14

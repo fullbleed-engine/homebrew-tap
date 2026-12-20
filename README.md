@@ -23,7 +23,7 @@ scoop bucket add fullbleed https://github.com/fullbleed-engine/homebrew-tap
 scoop install fullbleed/fullbleed-print
 ```
 
-Both package definitions live in this Fullbleed-maintained repository.
+The Homebrew and Scoop package definitions live in this Fullbleed-maintained repository.
 They select the [native release](https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.2.0)
 for your machine and check its SHA-256. The prebuilt files are unsigned.
 [Inspect the Homebrew formula](Formula/fullbleed-print.rb) or
@@ -70,7 +70,12 @@ python tools/packages.py
 python -m unittest discover -s tools
 ```
 
-Review both generated definitions and refresh the versioned links in this
-README. CI checks the six archives, installs the command, compares the invoice
+Review the generated definitions and refresh the versioned links in this
+README. The [WinGet files](winget) are for testing and submitting a new
+version to the community repository. Their presence here does not indicate
+catalog availability. The WinGet test runs on disposable Windows runners
+with local manifests enabled for the duration of the test.
+
+CI checks the six archives, installs the command, compares the invoice
 and preview to the release, tests an edit and removes the package. The workflow
 retains the PDFs, previews and file hashes for 14 days.

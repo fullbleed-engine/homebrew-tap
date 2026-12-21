@@ -3,7 +3,7 @@
 [![Native installation tests](https://github.com/fullbleed-engine/homebrew-tap/actions/workflows/install.yml/badge.svg)](https://github.com/fullbleed-engine/homebrew-tap/actions/workflows/install.yml)
 
 Print HTML and CSS to PDF with a single native command. Start from the
-[Northstar invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.2.0/invoice.pdf)
+[Northstar invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/invoice.pdf)
 or a local file. The command includes the print engine and fonts and can work offline.
 
 ## macOS and Linux
@@ -24,14 +24,20 @@ scoop install fullbleed/fullbleed-print
 ```
 
 The Homebrew and Scoop package definitions live in this Fullbleed-maintained repository.
-They select the [native release](https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.2.0)
+They select the [native release](https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.3.0)
 for your machine and check its SHA-256. The prebuilt files are unsigned.
 [Inspect the Homebrew formula](Formula/fullbleed-print.rb) or
 [inspect the Scoop manifest](bucket/fullbleed-print.json) before installing.
 
 ## Make your first PDF
 
-In an empty directory, run
+Print a trusted file with `fullbleed-print report.html`. Open `report.pdf`
+in the same folder. To revise it, use `fullbleed-print report.html revised.pdf`.
+Run `fullbleed-print` without arguments to see the options.
+
+[Download the one-file invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/northstar.html)
+and run `fullbleed-print northstar.html`. For separate HTML, CSS and a PNG preview,
+run this in an empty directory.
 
 ```sh
 fullbleed-print demo
@@ -49,7 +55,7 @@ The command refuses to overwrite files. Choose a new PDF name and preview folder
 
 [Print your own HTML and CSS](https://docs.fullbleed.dev/guides/html-to-pdf-cli/) ·
 [Use Pandoc to read Markdown, Word or OpenDocument](https://docs.fullbleed.dev/guides/pandoc-pdf/) ·
-[Build the command from source](https://github.com/fullbleed-engine/fullbleed-official/tree/fullbleed-print-v0.2.0/packages/fullbleed-print)
+[Build the command from source](https://github.com/fullbleed-engine/fullbleed-official/tree/fullbleed-print-v0.3.0/packages/fullbleed-print)
 
 ## Update or remove
 

@@ -83,7 +83,7 @@ def inspect_archive(data, name, row):
     windows = name.endswith(".zip")
     folder = name.removesuffix(".zip" if windows else ".tar.gz")
     program = folder + "/" + PROJECT + (".exe" if windows else "")
-    files = {program, *(folder + "/" + n for n in ("README.md", "LICENSE", "THIRD_PARTY_LICENSES.md"))}
+    files = {program, *(folder + "/" + n for n in ("README.md", "LICENSE", "THIRD_PARTY_LICENSES.md", "northstar.html"))}
     if windows:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             require(sorted(z.namelist()) == sorted(files), f"Unexpected members in {name}")
@@ -129,12 +129,16 @@ class FullbleedPrint < Formula
   def install
     bin.install "fullbleed-print"
     doc.install "THIRD_PARTY_LICENSES.md"
+    pkgshare.install "northstar.html"
   end
 
   test do
     system bin/"fullbleed-print", "demo"
     assert_equal "%PDF-", File.binread("fullbleed-demo/invoice.pdf", 5)
     assert_path_exists testpath/"fullbleed-demo/preview/page-1.png"
+    cp pkgshare/"northstar.html", testpath
+    system bin/"fullbleed-print", "northstar.html"
+    assert_equal File.binread("fullbleed-demo/invoice.pdf"), File.binread("northstar.pdf")
   end
 end
 '''
@@ -195,6 +199,7 @@ LicenseUrl: {UPSTREAM}/blob/{PROJECT}-v{version}/LICENSE
 ShortDescription: Print local HTML and CSS to PDF with embedded fonts and PNG previews.
 Description: |-
   Fullbleed Print is a command-line tool for creating PDF files from local HTML and CSS.
+  Run fullbleed-print report.html to save report.pdf beside it. Existing PDFs stay intact.
   Run fullbleed-print demo to create an editable invoice with a PDF and a PNG preview.
   For Markdown, DOCX and ODT input, install Pandoc separately.
 Moniker: {PROJECT}

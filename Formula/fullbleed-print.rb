@@ -2,7 +2,7 @@
 class FullbleedPrint < Formula
   desc "Render HTML and CSS to PDF with embedded fonts and PNG previews"
   homepage "https://docs.fullbleed.dev/guides/html-to-pdf-cli/"
-  version "0.2.0"
+  version "0.3.0"
   license "MIT"
 
   livecheck do
@@ -13,36 +13,40 @@ class FullbleedPrint < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.2.0/fullbleed-print-0.2.0-macos-arm64.tar.gz"
-      sha256 "692ab457238e8d3b36bd01232a8941d3ae4909c2a02d3cc5d0dd811828271283"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-macos-arm64.tar.gz"
+      sha256 "1b9b87f65020940b3573b1e04d6045342c8ef8660000f4aa0026f3c01e1918e9"
     end
 
     on_intel do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.2.0/fullbleed-print-0.2.0-macos-x86_64.tar.gz"
-      sha256 "dce5578dabe01a30785004349f97c253314220e08abe9b5bf66c17da5e9ef1fb"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-macos-x86_64.tar.gz"
+      sha256 "7fb13ce728afb9da010144fc614c551af2c819b343cd90a7dcf20531583d5594"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.2.0/fullbleed-print-0.2.0-linux-arm64.tar.gz"
-      sha256 "3f3ad7e69b81a24475c29e714c62a77b1792c2dd5008d61298052cf06e643d3b"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-linux-arm64.tar.gz"
+      sha256 "b680a4e91a81474562c76c24846abae2831166e8ab524cccbed7f49fa8332b39"
     end
 
     on_intel do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.2.0/fullbleed-print-0.2.0-linux-x86_64.tar.gz"
-      sha256 "5816dfa39263d77713ffbdbe56aa2c4308f7c45c80d05985f6996c508a95c1bd"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-linux-x86_64.tar.gz"
+      sha256 "f375fb30a0d4619923965cfdd9e11a0b3e3bc094cc93ff0e3c3af42edcb6dc35"
     end
   end
 
   def install
     bin.install "fullbleed-print"
     doc.install "THIRD_PARTY_LICENSES.md"
+    pkgshare.install "northstar.html"
   end
 
   test do
     system bin/"fullbleed-print", "demo"
     assert_equal "%PDF-", File.binread("fullbleed-demo/invoice.pdf", 5)
     assert_path_exists testpath/"fullbleed-demo/preview/page-1.png"
+    cp pkgshare/"northstar.html", testpath
+    system bin/"fullbleed-print", "northstar.html"
+    assert_equal File.binread("fullbleed-demo/invoice.pdf"), File.binread("northstar.pdf")
   end
 end

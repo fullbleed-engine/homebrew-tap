@@ -26,9 +26,11 @@ class TestPackages(unittest.TestCase):
             return buf.getvalue()
 
     def test_unexpected_members_and_binary(self):
-        names = ["fullbleed-print.exe", "LICENSE", "README.md", "THIRD_PARTY_LICENSES.md"]
+        names = ["fullbleed-print.exe", "LICENSE", "README.md", "THIRD_PARTY_LICENSES.md", "northstar.html"]
         record = {"executable": packages.sha(b"payload")}
         packages.inspect_archive(self.zip_bytes(names), "tool.zip", record)
+        with self.assertRaisesRegex(ValueError, "Unexpected members"):
+            packages.inspect_archive(self.zip_bytes(names[:-1]), "tool.zip", record)
         for file in ("../outside", "extra.txt"):
             with self.subTest(file=file), self.assertRaisesRegex(ValueError, "Unexpected members"):
                 packages.inspect_archive(self.zip_bytes(names + [file]), "tool.zip", record)

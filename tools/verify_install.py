@@ -34,6 +34,9 @@ def verify(manager, binary, assets, output):
             return proc.stdout
 
         require(run("--version").decode().strip() == expected, "Wrong command version")
+        help_text = run()
+        require(b"fullbleed-print report.html" in help_text and help_text == run("--help"), "First launch")
+        require(not any(Path(work).iterdir()), "First launch created files")
         run("demo")
         sample = Path(work) / "fullbleed-demo"
         paths = {"invoice." + suffix: sample / ("invoice." + suffix) for suffix in ("html", "css", "pdf")}
@@ -50,6 +53,12 @@ def verify(manager, binary, assets, output):
         pdf = paths["invoice.pdf"].read_bytes()
         require(pdf.startswith(b"%PDF-"), "Expected a PDF")
         require(run("-", "-", "--css", css, stdin=html) == pdf, "Piped output differs")
+        source = sample / "Order.v2.html"
+        source.write_bytes(html)
+        run("fullbleed-demo/Order.v2.html", "--css", css)
+        require(source.with_suffix(".pdf").read_bytes() == pdf, "One-file output differs")
+        run("fullbleed-demo/Order.v2.html", status=1)
+        require(source.with_suffix(".pdf").read_bytes() == pdf, "One-file retry overwrote the PDF")
         revised = html.replace(b"Maple &amp; Finch", b"Pine &amp; Oak")
         require(revised != html, "Customer missing")
         paths["invoice.html"].write_bytes(revised)
@@ -64,7 +73,8 @@ def verify(manager, binary, assets, output):
         require(sha((Path(work) / "revision.pdf").read_bytes()) == hashes["revision.pdf"], "Overwritten")
 
     report = dict(command=expected, manager=manager, system=system, arch=cpu, archive=row["archive"],
-                  executable=digest, hashes=hashes, stdin=True, refused_overwrite=True)
+                  executable=digest, hashes=hashes, stdin=True, first_launch=True, one_file=True,
+                  refused_overwrite=True)
     (output / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     print(json.dumps(report))
 

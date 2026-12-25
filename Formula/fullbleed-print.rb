@@ -2,7 +2,7 @@
 class FullbleedPrint < Formula
   desc "Render HTML and CSS to PDF with embedded fonts and PNG previews"
   homepage "https://docs.fullbleed.dev/guides/html-to-pdf-cli/"
-  version "0.3.0"
+  version "0.3.1"
   license "MIT"
 
   livecheck do
@@ -13,25 +13,25 @@ class FullbleedPrint < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-macos-arm64.tar.gz"
-      sha256 "1b9b87f65020940b3573b1e04d6045342c8ef8660000f4aa0026f3c01e1918e9"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/fullbleed-print-0.3.1-macos-arm64.tar.gz"
+      sha256 "8583591682a76bc856c6fa5408bd8328dfa046418db68089724b5ea5d85cb400"
     end
 
     on_intel do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-macos-x86_64.tar.gz"
-      sha256 "7fb13ce728afb9da010144fc614c551af2c819b343cd90a7dcf20531583d5594"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/fullbleed-print-0.3.1-macos-x86_64.tar.gz"
+      sha256 "b42c736cf0f00630b6c21ec81280a330017ed16511679d49719a6f092f1cd2b1"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-linux-arm64.tar.gz"
-      sha256 "b680a4e91a81474562c76c24846abae2831166e8ab524cccbed7f49fa8332b39"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/fullbleed-print-0.3.1-linux-arm64.tar.gz"
+      sha256 "a00a7001a5da9bd146746d3c1ad8335bdf6f181e8e90d03103af26d8e6db5e28"
     end
 
     on_intel do
-      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/fullbleed-print-0.3.0-linux-x86_64.tar.gz"
-      sha256 "f375fb30a0d4619923965cfdd9e11a0b3e3bc094cc93ff0e3c3af42edcb6dc35"
+      url "https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/fullbleed-print-0.3.1-linux-x86_64.tar.gz"
+      sha256 "2f4e13e57fd0db66f9d82d9dda7289859ca4a6700d5e64086126356d2540455d"
     end
   end
 

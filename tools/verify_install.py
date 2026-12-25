@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Print an invoice using the installed command, compare the release files and change the customer."""
+"""Check the installed command against the published invoice, itinerary and previews."""
 import argparse
 import json
 from pathlib import Path
@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 
-from packages import PROJECT, load_pins, releases, require, sha
+from packages import PROJECT, fetch, load_pins, release_url, releases, require, sha
 
 
 def verify(manager, binary, assets, output):
@@ -46,6 +46,15 @@ def verify(manager, binary, assets, output):
             hashes[name] = sha(path.read_bytes())
             require(hashes[name] == samples[name], name + " does not match release")
             shutil.copyfile(path, output / name)
+
+        # Text extraction alone can miss a clipped row. Check the rendered proof too.
+        ride = fetch(release_url(pins["version"]), "ride-card.html", samples["ride-card.html"], assets)
+        run("-", "ride-card.pdf", "--preview", "itinerary", "--dpi", "144", "--max-pages", "1", stdin=ride)
+        for src, name in (("ride-card.pdf", "ride-card.pdf"), ("itinerary/page-1.png", "ride-card.png")):
+            result = Path(work) / src
+            hashes[name] = sha(result.read_bytes())
+            require(hashes[name] == samples[name], name + " does not match release")
+            shutil.copyfile(result, output / name)
 
         run("demo", status=1)
         html = paths["invoice.html"].read_bytes()

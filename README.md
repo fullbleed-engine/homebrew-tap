@@ -3,7 +3,7 @@
 [![Native installation tests](https://github.com/fullbleed-engine/homebrew-tap/actions/workflows/install.yml/badge.svg)](https://github.com/fullbleed-engine/homebrew-tap/actions/workflows/install.yml)
 
 Print HTML and CSS to PDF with a single native command. Start from the
-[Northstar invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/invoice.pdf)
+[Northstar invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/invoice.pdf)
 or a local file. The command includes the print engine and fonts and can work offline.
 
 ## macOS and Linux
@@ -24,7 +24,7 @@ scoop install fullbleed/fullbleed-print
 ```
 
 The Homebrew and Scoop package definitions live in this Fullbleed-maintained repository.
-They select the [native release](https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.3.0)
+They select the [native release](https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.3.1)
 for your machine and check its SHA-256. The prebuilt files are unsigned.
 [Inspect the Homebrew formula](Formula/fullbleed-print.rb) or
 [inspect the Scoop manifest](bucket/fullbleed-print.json) before installing.
@@ -35,7 +35,7 @@ Print a trusted file with `fullbleed-print report.html`. Open `report.pdf`
 in the same folder. To revise it, use `fullbleed-print report.html revised.pdf`.
 Run `fullbleed-print` without arguments to see the options.
 
-[Download the one-file invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.0/northstar.html)
+[Download the one-file invoice](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/northstar.html)
 and run `fullbleed-print northstar.html`. For separate HTML, CSS and a PNG preview,
 run this in an empty directory.
 
@@ -55,7 +55,20 @@ The command refuses to overwrite files. Choose a new PDF name and preview folder
 
 [Print your own HTML and CSS](https://docs.fullbleed.dev/guides/html-to-pdf-cli/) ·
 [Use Pandoc to read Markdown, Word or OpenDocument](https://docs.fullbleed.dev/guides/pandoc-pdf/) ·
-[Build the command from source](https://github.com/fullbleed-engine/fullbleed-official/tree/fullbleed-print-v0.3.0/packages/fullbleed-print)
+[Build the command from source](https://github.com/fullbleed-engine/fullbleed-official/tree/fullbleed-print-v0.3.1/packages/fullbleed-print)
+
+## Print a schedule or use Docker
+
+[Download the A5 ride card](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/ride-card.html)
+and edit the stops in HTML. Run the command below and check the last row in
+`ride-pages/page-1.png`.
+
+```sh
+fullbleed-print ride-card.html --max-pages 1 --preview ride-pages --dpi 144
+```
+
+[Open the sample PDF](https://github.com/fullbleed-engine/fullbleed-official/releases/download/fullbleed-print-v0.3.1/ride-card.pdf) ·
+[Print with a Docker image](https://github.com/fullbleed-engine/fullbleed-official/tree/fullbleed-print-v0.3.1/packages/fullbleed-print#print-html-with-docker)
 
 ## Update or remove
 
@@ -83,5 +96,7 @@ catalog availability. The WinGet test runs on disposable Windows runners
 with local manifests enabled for the duration of the test.
 
 CI checks the six archives, installs the command, compares the invoice
-and preview to the release, tests an edit and removes the package. The workflow
+and itinerary PDFs and previews to the release, tests an edit and removes
+the package. The Linux jobs also load both published Docker archives on
+their corresponding architectures. The workflow
 retains the PDFs, previews and file hashes for 14 days.

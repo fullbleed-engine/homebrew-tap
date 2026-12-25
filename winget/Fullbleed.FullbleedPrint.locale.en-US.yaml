@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: Fullbleed.FullbleedPrint
-PackageVersion: 0.3.0
+PackageVersion: 0.3.1
 PackageLocale: en-US
 Publisher: Fullbleed
 PublisherUrl: https://fullbleed.dev/
@@ -9,7 +9,7 @@ PublisherSupportUrl: https://github.com/fullbleed-engine/fullbleed-official/issu
 PackageName: Fullbleed Print
 PackageUrl: https://docs.fullbleed.dev/guides/html-to-pdf-cli/
 License: MIT
-LicenseUrl: https://github.com/fullbleed-engine/fullbleed-official/blob/fullbleed-print-v0.3.0/LICENSE
+LicenseUrl: https://github.com/fullbleed-engine/fullbleed-official/blob/fullbleed-print-v0.3.1/LICENSE
 ShortDescription: Print local HTML and CSS to PDF with embedded fonts and PNG previews.
 Description: |-
   Fullbleed Print is a command-line tool for creating PDF files from local HTML and CSS.
@@ -24,6 +24,6 @@ Tags:
 - pandoc
 - pdf
 - print
-ReleaseNotesUrl: https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.3.0
+ReleaseNotesUrl: https://github.com/fullbleed-engine/fullbleed-official/releases/tag/fullbleed-print-v0.3.1
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

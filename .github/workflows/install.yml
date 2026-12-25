@@ -134,6 +134,9 @@ jobs:
           if (Get-Command fullbleed-print -ErrorAction SilentlyContinue) {
             throw 'Command still on PATH'
           }
+      - name: Load the published Docker archive and compare the PDF with the native command
+        if: runner.os == 'Linux'
+        run: python tools/verify_image.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installed-${{ matrix.os }}
